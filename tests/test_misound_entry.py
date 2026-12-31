@@ -77,13 +77,15 @@ class EntryTests(unittest.TestCase):
         self.assertEqual(lines,[['ro.vendor.audio.dolby.dax.support',
             'u:object_r:vendor_dolby_config_prop:s0','exact','bool']])
 
-    def test_policy_has_only_narrow_read_permissions(self):
+    def test_policy_has_only_narrow_permissions(self):
         source=(ROOT/'sepolicy/vendor/property.te').read_text()
         rules=[s for s in source.splitlines() if s and not s.startswith('#')]
         self.assertEqual(rules,['vendor_restricted_prop(vendor_dolby_config_prop)',
             'get_prop(platform_app_all, vendor_dolby_config_prop)',
-            'get_prop(shell, vendor_dolby_config_prop)'])
+            'get_prop(shell, vendor_dolby_config_prop)',
+            'set_prop(vendor_init, vendor_dolby_config_prop)'])
         self.assertNotIn('get_prop(appdomain',source)
-        self.assertNotIn('set_prop(',source)
+        # Only vendor_init, which loads /vendor/build.prop, may set it.
+        self.assertEqual(source.count('set_prop('),1)
 
 if __name__=='__main__':unittest.main()
